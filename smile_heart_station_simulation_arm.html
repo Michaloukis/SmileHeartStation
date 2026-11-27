@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Smile &amp; Heart Station: Fibre vs Wi‑Fi Simulation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'media',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            fibre: {
+              DEFAULT: '#0f8a64',
+              light: '#e6f5f0',
+              dark: '#3ecf9c',
+            },
+            wifi: {
+              DEFAULT: '#c77a0a',
+              light: '#fef5e7',
+              dark: '#f0a83a',
+            },
+            danger: {
+              DEFAULT: '#d03b3b',
+              dark: '#f06a6a',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --card: #ffffff;
+      --fg: #111c18;
+      --mut: #52615b;
+      --line: #d5dfdb;
+      --fib: #0f8a64;
+      --wif: #c77a0a;
+      --bad: #d03b3b;
+      --ok: #0f8a64;
+      --warn: #d97706;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c1411;
+        --card: #141f1b;
+        --fg: #eaf2ee;
+        --mut: #94a89f;
+        --line: #263630;
+        --fib: #3ecf9c;
+        --wif: #f0a83a;
+        --bad: #f06a6a;
+        --ok: #3ecf9c;
+        --warn: #fbbf24;
+      }
+    }
+    body {
+      background-color: var(--bg);
+      color: var(--fg);
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 24px);
+    }
+    .surface-card {
+      background-color: var(--card);
+      border: 1px solid var(--line);
+    }
+    .border-line {
+      border-color: var(--line);
+    }
+    .text-muted {
+      color: var(--mut);
+    }
+    .tab-btn {
+      position: relative;
+      transition: all 0.2s ease;
+    }
+    .tab-btn[aria-selected="true"] {
+      color: var(--fib);
+      font-weight: 700;
+    }
+    .tab-btn[aria-selected="true"]::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background-color: var(--fib);
+      border-radius: 3px 3px 0 0;
+    }
+    @keyframes flashRow {
+      0%, 100% { background-color: transparent; }
+      50% { background-color: rgba(240, 168, 58, 0.2); }
+    }
+    .highlight-pulse {
+      animation: flashRow 1.2s ease 2;
+    }
+    @keyframes pulseAlert {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.65; }
+    }
+    .alert-blink {
+      animation: pulseAlert 1s infinite;
+    }
+    /* Custom scrollbar for clean tables */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: var(--line);
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500/20">
+
+  <!-- Top Header & Navigation -->
+  <header class="surface-card border-b sticky top-0 z-30 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 pt-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-600/15 text-emerald-600 dark:text-emerald-400 font-bold text-sm">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+              </svg>
+            </span>
+            <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Smile &amp; Heart Station: Fibre vs Wi‑Fi</h1>
+          </div>
+          <p class="text-xs sm:text-sm text-muted mt-0.5">Cyprus Rural Tele-Dental &amp; Cardiovascular Screening — Connectivity &amp; Robotic Latency Simulation</p>
+        </div>
+
+        <!-- Quick Status Pill -->
+        <div class="flex items-center gap-2 self-start sm:self-center">
+          <span id="globalModeBadge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            Diagnostic Screening Mode
+          </span>
+        </div>
+      </div>
+
+      <!-- Tab Navigation -->
+      <nav class="flex gap-4 sm:gap-6 border-t border-line overflow-x-auto no-scrollbar" role="tablist" aria-label="Simulation sections">
+        <button role="tab" aria-selected="true" data-tab="sim" class="tab-btn py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+          1. Live Simulation
+        </button>
+        <button role="tab" aria-selected="false" data-tab="matrix" class="tab-btn py-2.5 text-xs sm:text-sm font-medium text-muted hover:text-current whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17V7m0 10a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h2a2 2 0 012 2m0 10a2 2 0 002 2h2a2 2 0 002-2M9 7a2 2 0 012-2h2a2 2 0 012 2m0 10V7m0 10a2 2 0 002 2h2a2 2 0 002-2V7a2 2 0 00-2-2h-2a2 2 0 00-2 2"/></svg>
+          2. Comparison Matrix (13 Differences)
+        </button>
+        <button role="tab" aria-selected="false" data-tab="research" class="tab-btn py-2.5 text-xs sm:text-sm font-medium text-muted hover:text-current whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+          3. Clinical Latency &amp; EU Benchmarks
+        <button role="tab" aria-selected="false" data-tab="arm" class="tab-btn py-2.5 text-xs sm:text-sm font-medium text-muted hover:text-current whitespace-nowrap flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 20h8M8 20v-6l6-6M14 8l5 5M19 13l-2 2"/><circle cx="14" cy="8" r="2"/></svg>
+          4. Robotic Arm
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 mt-4">
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: LIVE SIMULATION                                                -->
+    <!-- ===================================================================== -->
+    <section id="tab-sim" class="space-y-4">
+
+      <!-- Sticky Simulation Control Bar -->
+      <div class="surface-card rounded-2xl p-3 sm:p-4 shadow-sm flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- Left: Primary Playback Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="goBtn" class="px-4 py-2 rounded-xl font-bold text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm transition active:scale-[0.99] flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+            <span id="goText">Start visit</span>
+          </button>
+          <button id="resetBtn" class="px-3.5 py-2 rounded-xl font-semibold text-sm surface-card hover:bg-black/5 dark:hover:bg-white/5 transition">
+            Reset
+          </button>
+
+          <div class="h-6 w-px bg-gray-300 dark:bg-gray-700 mx-1 hidden sm:block"></div>
+
+          <!-- Stations at once selector -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-xs font-medium text-muted">Stations at once:</span>
+            <div id="stationBtns" class="inline-flex rounded-xl p-0.5 bg-black/5 dark:bg-white/5 border border-line">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Procedure Mode Toggle -->
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-medium text-muted">Procedure Mode:</span>
+          <div class="inline-flex rounded-xl p-0.5 bg-black/5 dark:bg-white/5 border border-line" role="group" aria-label="Procedure Mode">
+            <button type="button" data-mode="diagnostic" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 shadow-sm">
+              Diagnostic Screening
+            </button>
+            <button type="button" data-mode="robotic" class="mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-current transition">
+              Remote Robotic Cleaning (&lt;50ms)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mode Context Info Banner -->
+      <div id="modeInfoBox" class="surface-card rounded-xl px-4 py-2.5 text-xs sm:text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-l-4 border-l-emerald-600">
+        <div>
+          <strong class="font-semibold">Diagnostic Screening (Current Cyprus Pitch):</strong>
+          <span class="text-muted">Operator captures intraoral camera video + blood pressure (~10 min visit) and syncs to EU cloud &amp; GeSY.</span>
+        </div>
+        <span class="font-mono text-xs px-2 py-0.5 rounded bg-black/5 dark:bg-white/5 whitespace-nowrap self-start sm:self-center">Target: &lt;150ms visual</span>
+      </div>
+
+      <!-- Completion / Safety Summary Banner -->
+      <div id="summaryBanner" class="hidden surface-card rounded-2xl p-4 border-2 border-emerald-500/40 shadow-md">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Visit Simulation Complete</div>
+            <p id="summaryText" class="text-sm sm:text-base font-bold"></p>
+            <p id="summarySubtext" class="text-xs text-muted"></p>
+          </div>
+          <button onclick="switchTab('matrix')" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition self-start sm:self-center whitespace-nowrap">
+            Inspect All 13 Differences →
+          </button>
+        </div>
+      </div>
+
+      <!-- Side-by-Side Fibre vs Wi-Fi Simulation Cards -->
+      <div id="simGrid" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <!-- Fibre & Wi-Fi Cards rendered dynamically via JS -->
+      </div>
+
+      <p class="text-xs text-muted px-1">
+        * Built from the pitch’s “Why it needs fibre or cloud” workflow. Fibre reflects symmetric village FTTH performance (~300 Mbps, &lt;10 ms latency). Wi‑Fi models a shared village wireless link subject to contention, wall attenuation, and packet loss as concurrent stations increase.
+      </p>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: SIDE-BY-SIDE COMPARISON MATRIX                                 -->
+    <!-- ===================================================================== -->
+    <section id="tab-matrix" class="hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-line">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold">Every Difference, Side by Side</h2>
+            <p class="text-xs sm:text-sm text-muted">Complete breakdown of clinical, operational, and network impacts across all 13 dimensions.</p>
+          </div>
+          <!-- Category Filter Pills -->
+          <div class="flex flex-wrap gap-1.5" id="matrixFilters">
+            <button data-cat="all" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">All (13)</button>
+            <button data-cat="clinical" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold surface-card hover:bg-black/5 dark:hover:bg-white/5">Clinical &amp; Video</button>
+            <button data-cat="cloud" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold surface-card hover:bg-black/5 dark:hover:bg-white/5">EU Cloud &amp; GeSY</button>
+            <button data-cat="network" class="cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold surface-card hover:bg-black/5 dark:hover:bg-white/5">Network &amp; Cost</button>
+          </div>
+        </div>
+
+        <!-- Column Headers -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 mt-4 mb-2 px-2 text-xs font-bold uppercase tracking-wider">
+          <div class="md:col-span-3 text-muted">Dimension</div>
+          <div class="md:col-span-4 text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Fibre (FTTH)
+          </div>
+          <div class="md:col-span-5 text-amber-700 dark:text-amber-400 flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span> Shared Village Wi‑Fi
+          </div>
+        </div>
+
+        <!-- Matrix Rows -->
+        <div id="matrixBody" class="space-y-2.5">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: CLINICAL LATENCY & EU RESEARCH BENCHMARKS                      -->
+    <!-- ===================================================================== -->
+    <section id="tab-research" class="hidden space-y-4">
+
+      <!-- Visual Latency Spectrum Bar -->
+      <div class="surface-card rounded-2xl p-4 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">Robotic Arm &amp; Tele-Dental Latency Safety Spectrum</h2>
+          <p class="text-xs sm:text-sm text-muted mt-0.5">End-to-end round-trip latency thresholds determining haptic stability, visual hand-eye coordination, and patient safety.</p>
+        </div>
+
+        <!-- Spectrum Bar -->
+        <div class="space-y-2">
+          <div class="h-7 w-full rounded-xl overflow-hidden flex text-[11px] font-bold text-white shadow-inner">
+            <div class="bg-emerald-600 flex items-center justify-center px-1" style="width: 22%" title="0–30 ms: Ideal Haptic & Robotic Control">0–30 ms</div>
+            <div class="bg-teal-600 flex items-center justify-center px-1" style="width: 18%" title="30–50 ms: Hard Microsurgery Deadline">30–50 ms</div>
+            <div class="bg-amber-500 flex items-center justify-center px-1 text-slate-950" style="width: 28%" title="50–200 ms: Visual Teleoperation Only">50–200 ms</div>
+            <div class="bg-orange-600 flex items-center justify-center px-1" style="width: 17%" title="200–400 ms: Degradation & Over-Correction Risk">200–400 ms</div>
+            <div class="bg-red-600 flex items-center justify-center px-1" style="width: 15%" title=">400 ms: Critical Injury / Abort">&gt;400 ms</div>
+          </div>
+
+          <!-- Legend Markers -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 pt-2">
+            <div class="p-3 rounded-xl border border-emerald-500/30 bg-emerald-500/5">
+              <div class="font-mono text-xs font-bold text-emerald-700 dark:text-emerald-400">&lt; 5.5 – 30 ms · Haptic Loop</div>
+              <p class="text-xs text-muted mt-1">Zero perceived lag. Mandatory for tactile force-feedback control loops so robotic instruments feel natural.</p>
+            </div>
+            <div class="p-3 rounded-xl border border-teal-500/30 bg-teal-500/5">
+              <div class="font-mono text-xs font-bold text-teal-700 dark:text-teal-400">&lt; 50 ms · Hard Dental Deadline</div>
+              <p class="text-xs text-muted mt-1">Strict upper bound for remote ultrasonic teeth cleaning / microsurgery with live force feedback. Exceeding causes tool slip.</p>
+            </div>
+            <div class="p-3 rounded-xl border border-amber-500/30 bg-amber-500/5">
+              <div class="font-mono text-xs font-bold text-amber-700 dark:text-amber-400">100 – 200 ms · Visual Ceiling</div>
+              <p class="text-xs text-muted mt-1">Acceptable for camera-guided screening &amp; visual teleoperation. Above 200 ms, operators begin over-correcting movements.</p>
+            </div>
+            <div class="p-3 rounded-xl border border-red-500/30 bg-red-500/5">
+              <div class="font-mono text-xs font-bold text-red-700 dark:text-red-400">&gt; 300 – 700 ms · Unsafe / Abort</div>
+              <p class="text-xs text-muted mt-1">Severe tissue trauma risk at &gt;300 ms. EU clinical trials classify &gt;700 ms as completely unsuitable for telesurgery.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two-Column Technical Cards: Bandwidth vs Robotic Safety -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- Card 1: Max Conventional Internet Speeds -->
+        <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="p-2 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+            </span>
+            <h3 class="font-extrabold text-base">Max Conventional Internet Speeds</h3>
+          </div>
+          <div class="space-y-2.5 text-xs sm:text-sm">
+            <div class="p-3 rounded-xl border border-line">
+              <div class="flex justify-between font-bold text-emerald-700 dark:text-emerald-400">
+                <span>Fibre-to-the-Premises (FTTH)</span>
+                <span class="font-mono">300 – 1,000+ Mbps</span>
+              </div>
+              <p class="text-muted text-xs mt-1">Symmetric upload and download speeds with &lt;1 ms jitter. Easily supports uncompressed 1080p/4K intraoral video, simultaneous multi-station streaming, and instant EU cloud DICOM/image archiving.</p>
+            </div>
+            <div class="p-3 rounded-xl border border-line">
+              <div class="flex justify-between font-bold text-amber-700 dark:text-amber-400">
+                <span>Shared Village Wi‑Fi / Fixed Wireless</span>
+                <span class="font-mono">4 – 40 Mbps (Shared)</span>
+              </div>
+              <p class="text-muted text-xs mt-1">Asymmetric bandwidth heavily bottlenecked on upload. Contention across 2–4 concurrent stations drops per-station upload to 4–10 Mbps, triggering frame drops, compression artifacts, and GeSY sync timeouts.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: EU Academic Papers & Standards -->
+        <div class="surface-card rounded-2xl p-4 sm:p-5 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="p-2 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            </span>
+            <h3 class="font-extrabold text-base">EU Academic Papers &amp; Clinical Standards</h3>
+          </div>
+          <ul class="space-y-2 text-xs text-muted">
+            <li class="p-2.5 rounded-xl border border-line">
+              <strong class="text-current block">European Parliamentary Research Service (EPRS) — 5G &amp; Telesurgery</strong>
+              Establishes <span class="font-mono font-bold text-current">&lt; 200 ms</span> round-trip latency as the critical threshold for safe visual robotic surgery, noting trained surgeons can adapt up to ~270–300 ms under zero-jitter conditions, while &gt;700 ms is strictly unsafe.
+            </li>
+            <li class="p-2.5 rounded-xl border border-line">
+              <strong class="text-current block">5GBarcelona &amp; EU Horizon Tactile Robotics Trials (Hospital Clínic)</strong>
+              Demonstrated live remote surgical telementoring over dedicated sliced networks achieving <span class="font-mono font-bold text-current">1 – 10 ms</span> network latency, proving fibre/5G-SA backhaul eliminates perceptible command lag.
+            </li>
+            <li class="p-2.5 rounded-xl border border-line">
+              <strong class="text-current block">Remote Dental Robotic Force-Feedback Studies (2025/2026)</strong>
+              Show that remote periodontal scaling and micro-drilling require <span class="font-mono font-bold text-current">&lt; 50 ms</span> end-to-end latency (and <span class="font-mono font-bold text-current">&lt; 30 ms</span> haptic loop) to prevent enamel or gingival trauma during involuntary patient micro-movements.
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: ROBOTIC ARM (from dental_arm.sc)                               -->
+    <!-- ===================================================================== -->
+    <section id="tab-arm" class="hidden space-y-4">
+      <div class="surface-card rounded-2xl p-4 sm:p-6 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">Prototype Robotic Arm (dental_arm.sc)</h2>
+          <p class="text-xs sm:text-sm text-muted mt-0.5">Read from the SolidCraft file. A two-link arm that swings in one vertical plane, with a small motor at the tool end. The numbers below come from the model, not from tests.</p>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-base font-extrabold">200 mm</div><div class="text-[11px] text-muted">Maximum reach (L1 + L2)</div></div><div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-base font-extrabold">100 + 100 mm</div><div class="text-[11px] text-muted">Link lengths</div></div><div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-base font-extrabold">85 mm</div><div class="text-[11px] text-muted">Shoulder height (H)</div></div><div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-base font-extrabold">2 + 1</div><div class="text-[11px] text-muted">Joints + tool motor</div></div><div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-base font-extrabold">Ø90 × 35 mm</div><div class="text-[11px] text-muted">Base</div></div><div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-base font-extrabold">19</div><div class="text-[11px] text-muted">Named bodies</div></div><div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-base font-extrabold">111</div><div class="text-[11px] text-muted">Modelling steps</div></div><div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-base font-extrabold">3</div><div class="text-[11px] text-muted">Editable parameters: L1, L2, H</div></div>
+        </div>
+      </div>
+
+      <div class="surface-card rounded-2xl p-4 sm:p-6 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">Control Hardware: Raspberry Pi over Ethernet</h2>
+          <p class="text-xs sm:text-sm text-muted mt-0.5">A Raspberry Pi receives the commands and sends HD video. It talks over a serial link to an Arduino, which drives the stepper and DC motors. Orange packets are commands, teal packets are video.</p>
+        </div>
+        <div class="flex flex-wrap gap-2 items-center text-xs"><span class="text-muted">Pi network link:</span><button data-link="eth" class="arch-btn px-3 py-1.5 rounded-lg border border-line text-xs font-semibold" aria-pressed="true">Ethernet (chosen)</button><button data-link="wifi" class="arch-btn px-3 py-1.5 rounded-lg border border-line text-xs font-semibold" aria-pressed="false">Wi‑Fi (for comparison)</button><span class="text-muted ml-2">Camera:</span><button data-cam="csi" class="arch-btn px-3 py-1.5 rounded-lg border border-line text-xs font-semibold" aria-pressed="true">Pi camera (CSI)</button><button data-cam="usb" class="arch-btn px-3 py-1.5 rounded-lg border border-line text-xs font-semibold" aria-pressed="false">USB webcam</button></div>
+        <canvas id="archCanvas" width="600" height="230" class="w-full h-auto block rounded-xl border border-line"></canvas>
+        <div>
+          <div class="text-xs font-semibold mb-1">Delay from operator action to seeing the result</div>
+          <div class="relative h-8 rounded-lg overflow-hidden border border-line flex" id="archBar"></div>
+          <div class="relative h-4 text-[10px] text-muted"><span class="absolute" style="left:19.2%">50 ms</span><span class="absolute" style="left:76.9%">200 ms</span></div>
+          <div id="archSummary" class="text-xs sm:text-sm mt-1 space-y-1"></div>
+        </div>
+        <div class="overflow-x-auto"><table class="w-full text-xs min-w-[520px]"><thead><tr class="text-left text-muted"><th class="pb-1 pr-2">Stage</th><th class="pb-1 pr-2">ms</th><th class="pb-1">Basis</th></tr></thead><tbody id="archRows"></tbody></table></div>
+        <div class="grid sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="p-3 rounded-xl border border-line"><div class="font-bold mb-1">Raspberry Pi does</div><ul class="list-disc pl-4 space-y-0.5"><li>Receives commands over Ethernet and checks them</li><li>Captures and encodes the HD video</li><li>Sends a regular heartbeat and measures the round trip</li><li>Forwards motion frames to the Arduino</li></ul></div>
+          <div class="p-3 rounded-xl border border-line"><div class="font-bold mb-1">Arduino does (real time)</div><ul class="list-disc pl-4 space-y-0.5"><li>Generates stepper pulses and ramps them smoothly</li><li>Sets the DC motor speed with PWM</li><li>Reads limit switches</li><li>Stops and retracts if frames stop arriving</li></ul></div>
+        </div>
+        <div class="p-3 rounded-xl border border-line text-xs sm:text-sm space-y-2">
+          <div class="font-bold">Serial frame time</div>
+          <div class="flex flex-wrap gap-3 items-center"><label>Baud <select id="serBaud" class="border border-line rounded px-1 bg-transparent"><option value="9600">9,600</option><option value="115200" selected>115,200</option><option value="1000000">1,000,000</option></select></label><label>Frame bytes <b id="serBV" class="font-mono"></b> <input id="serBytes" type="range" min="4" max="32" value="12"></label><b id="serOut" class="font-mono"></b></div>
+          <p class="text-muted">Each byte takes 10 bit-times (8 data bits plus start and stop). At 9,600 baud a 12-byte frame already costs 12.5 ms, so use 115,200 or faster.</p>
+        </div>
+        <ul class="list-disc pl-5 text-xs sm:text-sm space-y-1">
+          <li><b>Motor split (my assumption):</b> the two joints (M1 shoulder, M2 elbow) are steppers, which hold position without encoders. The “130” tool motor is a DC motor. Tell me if yours differs.</li>
+          <li><b>Why the cable matters:</b> a wired Pi has no shared radio channel, so delay stays steady. On average Wi‑Fi is only a few ms slower. Its spikes and dropouts are what trigger the safety cutoff.</li>
+          <li><b>Camera matters more than the network:</b> camera, encode and decode usually cost more than the cable does. Use the CSI camera with the hardware H.264 encoder. The Pi 5 has no hardware H.264 encoder, so it needs software encoding, which a Pi 4 avoids.</li>
+          <li><b>Safety (my recommendation):</b> the Arduino expects a frame every 20 ms or so and starts a slow retract after about 100 ms of silence. Both numbers are starting points to tune.</li>
+          <li><b>The 50 ms cutoff:</b> video alone often adds 40–170 ms, so a 50 ms limit cannot apply to the whole loop. Apply it to the heartbeat delay on the command path and keep the operator’s own loop within the 200–300 ms studies.</li>
+        </ul>
+        <p class="text-[11px] text-muted">Sources: <a class="underline" href="https://discourse.openrobotics.org/t/where-does-latency-in-webrtc-video-streaming-come-from-an-analysis/54566" target="_blank" rel="noopener">WebRTC latency analysis</a> (remote streaming about 150–180 ms, camera and USB about 100 ms, encode and decode about 10 ms each); <a class="underline" href="https://community.octoprint.org/t/low-latency-h264-streaming-support-w-webrtc/36996/42" target="_blank" rel="noopener">OctoPrint forum</a> (Pi camera under 200 ms at 1080p over Ethernet); <a class="underline" href="https://github.com/trankin/RaspberryPi_WebRTC" target="_blank" rel="noopener">Pi WebRTC repository</a> (Pi 5 lacks v4l2 hardware encoding). Rows marked Assumed are my estimates, not measurements.</p>
+      </div>
+
+      <div class="surface-card rounded-2xl p-4 sm:p-6 space-y-3">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold">Pose Explorer</h2>
+          <p class="text-xs sm:text-sm text-muted mt-0.5">Move the joints and see where the tool lands and what load the motors carry.</p>
+        </div>
+        <canvas id="armTabCanvas" width="600" height="230" class="w-full h-auto block rounded-xl border border-line"></canvas>
+        <div class="grid sm:grid-cols-3 gap-3 text-xs">
+          <label class="block">Shoulder angle θ1: <b id="armV1" class="font-mono"></b><input id="armS1" type="range" min="-30" max="110" value="25" class="w-full"></label>
+          <label class="block">Elbow angle θ2: <b id="armV2" class="font-mono"></b><input id="armS2" type="range" min="-170" max="-5" value="-50" class="w-full"></label>
+          <label class="block">Tip force against the tooth: <b id="armVF" class="font-mono"></b><input id="armSF" type="range" min="0.1" max="2" step="0.1" value="0.4" class="w-full"></label>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="armReadout"></div>
+        <p class="text-[11px] text-muted">Torque assumes a vertical push at the tip and ignores the weight of the arm and motors. The 0.4 N default is the tip force the simulation shows on fibre, which is a simulated value.</p>
+      </div>
+
+      <div class="surface-card rounded-2xl p-4 sm:p-6 space-y-2">
+        <h2 class="text-base sm:text-lg font-extrabold">Parts</h2>
+        <div class="overflow-x-auto"><table class="w-full text-xs sm:text-sm min-w-[520px]"><thead><tr class="text-left text-muted"><th class="pb-1 pr-3">Part</th><th class="pb-1 pr-3">What the file shows</th><th class="pb-1">Size</th></tr></thead><tbody><tr class="border-t border-line align-top"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">Base</td><td class="py-1.5 pr-3">Hollow cylinder with a cable slot and a 10 mm cable hole. A tower plate carries the shoulder, braced by two ribs.</td><td class="py-1.5 text-muted">Ø90 × 35 mm, 3 mm wall; plate 50 mm wide up to 97 mm</td></tr><tr class="border-t border-line align-top"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">Shoulder (M1)</td><td class="py-1.5 pr-3">Axle at 85 mm height. Link1 carries a shoulder gear driven by a pinion with a D-bore flat. Motor held by two pins.</td><td class="py-1.5 text-muted">Axle Ø8 mm; shaft hole Ø10 mm; gear and pinion 5 mm thick</td></tr><tr class="border-t border-line align-top"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">Link1</td><td class="py-1.5 pr-3">Hollow tube with vent holes and four gear windows. Elbow motor plate at the far end.</td><td class="py-1.5 text-muted">100 mm centre to centre; hub Ø16 mm</td></tr><tr class="border-t border-line align-top"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">Elbow (M2)</td><td class="py-1.5 pr-3">Motor on Link1 turns Link2 directly through a D-bore with flats. Held by top and bottom pins.</td><td class="py-1.5 text-muted">Hub Ø16 mm</td></tr><tr class="border-t border-line align-top"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">Link2</td><td class="py-1.5 pr-3">Hollow tube carrying the tool.</td><td class="py-1.5 text-muted">100 mm centre to centre</td></tr><tr class="border-t border-line align-top"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">Drill socket + “130” motor</td><td class="py-1.5 pr-3">Socket with a pocket for the motor labelled 130, a shaft hole, a collar and a retaining pin. This holds the scaler or drill.</td><td class="py-1.5 text-muted">25.6 × 20.4 × 22 mm; collar Ø14 × 3 mm</td></tr><tr class="border-t border-line align-top"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">Wire clips ×5</td><td class="py-1.5 pr-3">Snap-in clips that route the motor cables along the links.</td><td class="py-1.5 text-muted">5 clips</td></tr><tr class="border-t border-line align-top"><td class="py-1.5 pr-3 font-semibold whitespace-nowrap">REF M1, REF M2, REF 130</td><td class="py-1.5 pr-3">Translucent placeholder motors showing where real motors sit. Not parts to build.</td><td class="py-1.5 text-muted">45% opacity in the file</td></tr></tbody></table></div>
+      </div>
+
+      <div class="surface-card rounded-2xl p-4 sm:p-6 space-y-2">
+        <h2 class="text-base sm:text-lg font-extrabold">Why delay matters for this arm</h2>
+        <p class="text-xs sm:text-sm text-muted">If the tooth sweeps at about 47 mm/s (the speed used in the simulation) and the arm follows a delayed command, the tool trails the tooth by roughly speed × (delay + 15 ms motor lag). A tooth is about 8–10 mm wide, so a few millimetres is already too much near the gum.</p>
+        <table class="text-xs sm:text-sm"><thead><tr class="text-left text-muted"><th class="pb-1 pr-4">Round-trip delay</th><th class="pb-1 pr-4">Peak tip error</th><th class="pb-1"></th></tr></thead><tbody><tr class="border-t border-line"><td class="py-1 pr-4 font-mono">8 ms</td><td class="py-1 pr-4 font-mono font-bold" style="color:#0f8a64">1.1 mm</td><td class="py-1 text-muted">Fibre in the simulation</td></tr><tr class="border-t border-line"><td class="py-1 pr-4 font-mono">30 ms</td><td class="py-1 pr-4 font-mono font-bold" style="color:#0f8a64">2.1 mm</td><td class="py-1 text-muted">Haptic ideal limit</td></tr><tr class="border-t border-line"><td class="py-1 pr-4 font-mono">50 ms</td><td class="py-1 pr-4 font-mono font-bold" style="color:#c77a0a">3.1 mm</td><td class="py-1 text-muted">Safety cutoff in the simulation</td></tr><tr class="border-t border-line"><td class="py-1 pr-4 font-mono">100 ms</td><td class="py-1 pr-4 font-mono font-bold" style="color:#d03b3b">5.4 mm</td><td class="py-1 text-muted">Typical busy Wi‑Fi</td></tr><tr class="border-t border-line"><td class="py-1 pr-4 font-mono">200 ms</td><td class="py-1 pr-4 font-mono font-bold" style="color:#d03b3b">10.2 mm</td><td class="py-1 text-muted">Edge of safe visual control</td></tr><tr class="border-t border-line"><td class="py-1 pr-4 font-mono">300 ms</td><td class="py-1 pr-4 font-mono font-bold" style="color:#d03b3b">14.9 mm</td><td class="py-1 text-muted">Outside any dental tolerance</td></tr></tbody></table>
+      </div>
+
+      <div class="surface-card rounded-2xl p-4 sm:p-6 space-y-2">
+        <h2 class="text-base sm:text-lg font-extrabold">Limits of this prototype</h2>
+        <ul class="list-disc pl-5 text-xs sm:text-sm space-y-1">
+          <li><b>Only two joints.</b> The tool can move in one plane and cannot tilt or change its approach angle. Cleaning all tooth surfaces would need a wrist and more degrees of freedom.</li>
+          <li><b>Large for a mouth.</b> A 200 mm reach is chosen for a table-top prototype. The tool point is what has to stay millimetre-accurate.</li>
+          <li><b>No sensing in the model.</b> The file has no force sensor or joint encoders, so the tip force in the simulation is simulated.</li>
+          <li><b>Gear ratio and motor sizes not read.</b> The gear shapes are in the file, but I did not extract tooth counts, so I can’t give a ratio or resolution.</li>
+          <li><b>Safety must be local.</b> The retract on a delay over 50 ms should run on a controller next to the arm, not depend on the network that just failed.</li>
+        </ul>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // DATA & CONFIGURATION
+    // =========================================================================
+    const STEPS = [
+      { label: "Live close-up video + two-way guidance", dur: 2.0, heavy: true },
+      { label: "Blood pressure saved to dental record", dur: 1.0, heavy: false },
+      { label: "Images to EU cloud archive", dur: 1.8, heavy: true },
+      { label: "Cloud AI check on images", dur: 1.5, heavy: true },
+      { label: "GeSY provider workflow sync", dur: 1.0, heavy: false },
+      { label: "Scheduling and consent (central)", dur: 1.0, heavy: false },
+      { label: "Referral flag to dentist and doctor", dur: 1.0, heavy: false }
+    ];
+
+    const ROWS = [
+      { cat: "clinical", title: "Live close-up video", fib: "Smooth HD, 30 fps with crisp tissue & plaque detail", wif: "Lower resolution (480p), choppy, freezes during dropouts" },
+      { cat: "clinical", title: "Two-way guidance", fib: "Dentist’s instructions reach the operator at once (6–9 ms)", wif: "Instructions arrive late (120–900+ ms), operator re-aims camera" },
+      { cat: "clinical", title: "Robotic scaling readiness", fib: "Safe (<30 ms loop); real-time haptic force feedback intact", wif: "Unsafe (>50–300 ms); triggers automatic safety cutoff" },
+      { cat: "network",  title: "Several stations at once", fib: "All stations run in parallel with zero slowdown", wif: "Stations share one radio channel and each slows down" },
+      { cat: "cloud",    title: "Readings in the dental record", fib: "Saved instantly with telemetry, no paper needed", wif: "Queued and retried after dropouts, paper fallback likely" },
+      { cat: "cloud",    title: "Cloud image archive (EU)", fib: "Full-size diagnostic images upload in seconds", wif: "Images heavily compressed or uploaded late" },
+      { cat: "clinical", title: "One dentist, many villages", fib: "Live review of several villages in one smooth session", wif: "Fewer villages per session, reviews get rescheduled" },
+      { cat: "cloud",    title: "GeSY provider workflow", fib: "Syncs live during the 10-minute visit", wif: "Syncs in batches, timeouts require manual retries" },
+      { cat: "cloud",    title: "Scheduling and consent", fib: "Confirmed centrally right away", wif: "Delayed confirmations, risk of stale booking slots" },
+      { cat: "cloud",    title: "Cloud inference on images", fib: "Runs on full-quality images, result during the visit", wif: "Runs on degraded images, result arrives late" },
+      { cat: "network",  title: "Connection stability", fib: "Steady, <1 ms jitter, unaffected by weather or walls", wif: "Varies with distance, thick stone walls, interference & peak hours" },
+      { cat: "network",  title: "Upload speed", fib: "High and symmetric (300+ Mbps)", wif: "Lower, asymmetric, shared, and uneven (4–40 Mbps)" },
+      { cat: "network",  title: "Visit length & setup cost", fib: "~10 min visit; requires village fibre drop (higher upfront cost)", wif: "Stretches 2×–4× longer; quick/cheap setup (sole Wi‑Fi advantage)" }
+    ];
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let numStations = 2;
+    let simMode = 'diagnostic'; // 'diagnostic' | 'robotic'
+    let running = false;
+    let elapsed = 0;
+    let lastFrameTime = 0;
+    let F = null;
+    let W = null;
+
+    const $ = (sel) => document.querySelector(sel);
+    const $$ = (sel) => document.querySelectorAll(sel);
+
+    // =========================================================================
+    // TAB NAVIGATION
+    // =========================================================================
+    // =========================================================================
+    // ROBOTIC ARM TAB: POSE EXPLORER
+    // =========================================================================
+    function updateArmTab() {
+      const t1d = +$('#armS1').value, t2d = +$('#armS2').value, F = +$('#armSF').value, r = Math.PI / 180;
+      const L = ARM.L, E = { x: L * Math.cos(t1d * r), z: ARM.H + L * Math.sin(t1d * r) };
+      const T = { x: E.x + L * Math.cos((t1d + t2d) * r), z: E.z + L * Math.sin((t1d + t2d) * r) };
+      drawArm({ ac: $('#armTabCanvas').getContext('2d'), act: T }, { x: -999, z: -999 }, null, true);
+      $('#armV1').textContent = t1d + '°'; $('#armV2').textContent = t2d + '°'; $('#armVF').textContent = F.toFixed(1) + ' N';
+      const reach = Math.hypot(T.x, T.z - ARM.H), floor = T.z < 0;
+      const items = [
+        ['Tool tip', 'x ' + T.x.toFixed(0) + ', z ' + T.z.toFixed(0) + ' mm' + (floor ? ' (below base)' : '')],
+        ['Distance from shoulder', reach.toFixed(0) + ' mm (' + Math.round(reach / 2) + '% of reach)'],
+        ['Shoulder torque', (F * Math.abs(T.x)).toFixed(0) + ' N·mm'],
+        ['Elbow torque', (F * Math.abs(T.x - E.x)).toFixed(0) + ' N·mm']];
+      $('#armReadout').innerHTML = items.map(i => `<div class="p-2.5 rounded-xl border border-line"><div class="font-mono text-sm font-extrabold">${i[1]}</div><div class="text-[11px] text-muted">${i[0]}</div></div>`).join('');
+    }
+    function initArmTab() { ['#armS1', '#armS2', '#armSF'].forEach(id => $(id).addEventListener('input', updateArmTab)); updateArmTab(); }
+
+    // =========================================================================
+    // ROBOTIC ARM TAB: PI + ARDUINO ARCHITECTURE
+    // =========================================================================
+    const arch = { link: 'eth', cam: 'csi', pk: [], t: 0 };
+    function archStages() {
+      const eth = arch.link === 'eth', csi = arch.cam === 'csi', baud = +$('#serBaud').value, by = +$('#serBytes').value;
+      const ser = by * 10 / baud * 1000, lan = eth ? 0.5 : 4, w = eth ? 'cable' : 'typical Wi‑Fi';
+      return [
+        { p: 'c', n: 'Internet to the Pi, command (one way)', ms: 10 + lan, b: 'Assumed: operator in the same country, plus ' + w },
+        { p: 'c', n: 'Pi receives and checks the command', ms: 1, b: 'Assumed' },
+        { p: 'c', n: 'Serial frame to the Arduino', ms: ser, b: 'Computed: ' + by + ' bytes × 10 bits ÷ ' + baud + ' baud' },
+        { p: 'c', n: 'Arduino starts the first step pulse', ms: 5, b: 'Assumed' },
+        { p: 'v', n: csi ? 'Camera capture (CSI)' : 'Camera capture (USB webcam)', ms: csi ? 10 : 100, b: csi ? 'Assumed. One forum report measured about 30 ms for a whole 720p CSI chain' : 'Reported: camera plus USB bus about 100 ms' },
+        { p: 'v', n: 'H.264 encode', ms: 10, b: 'Reported: about 10 ms or less' },
+        { p: 'v', n: 'Video to the operator (one way)', ms: 10 + lan, b: 'Assumed, as above' },
+        { p: 'v', n: 'Jitter buffer', ms: 10, b: 'Reported: about 10 ms' },
+        { p: 'v', n: 'H.264 decode and display', ms: 10, b: 'Reported: about 10 ms' }];
+    }
+    function renderArch() {
+      const st = archStages(), eth = arch.link === 'eth', S = 260;
+      const cs = st.filter(x => x.p === 'c').reduce((a, x) => a + x.ms, 0), vs = st.filter(x => x.p === 'v').reduce((a, x) => a + x.ms, 0), tot = cs + vs;
+      const cols = { c: ['#e8743b', '#f0a05a'], v: ['#1D9E75', '#5ec7a2'] }, cnt = { c: 0, v: 0 };
+      let bar = st.map(x => `<div title="${x.n}: ${x.ms.toFixed(1)} ms" style="width:${x.ms / S * 100}%;background:${cols[x.p][cnt[x.p]++ % 2]}"></div>`).join('');
+      if (!eth) bar += `<div title="Wi‑Fi spikes (assumed)" style="width:${25 / S * 100}%;background:repeating-linear-gradient(45deg,#d03b3b,#d03b3b 4px,transparent 4px,transparent 8px)"></div>`;
+      bar += '<i class="absolute top-0 bottom-0 w-0.5" style="left:' + 50 / S * 100 + '%;background:currentColor"></i><i class="absolute top-0 bottom-0 w-0.5" style="left:' + 200 / S * 100 + '%;background:currentColor;opacity:.5"></i>';
+      $('#archBar').innerHTML = bar;
+      const rtt = 2 * (10 + (eth ? 0.5 : 4));
+      $('#archSummary').innerHTML = `<div><b style="color:#e8743b">Command path ${cs.toFixed(0)} ms</b> + <b style="color:#1D9E75">video path ${vs.toFixed(0)} ms</b> = <b>${tot.toFixed(0)} ms</b>${eth ? '' : ' (up to 25 ms more during Wi‑Fi spikes)'}.</div><div>Network heartbeat round trip about <b>${rtt.toFixed(0)} ms</b>. ${tot <= 200 ? 'The whole loop is inside the 200 ms visual-control limit.' : 'The whole loop is past the 200 ms visual-control limit.'} ${tot > 50 ? 'It is above 50 ms, so the 50 ms cutoff only makes sense on the command path.' : ''}</div>`;
+      $('#archRows').innerHTML = st.map(x => `<tr class="border-t border-line"><td class="py-1 pr-2"><span style="color:${cols[x.p][0]}">●</span> ${x.n}</td><td class="py-1 pr-2 font-mono">${x.ms.toFixed(1)}</td><td class="py-1 text-muted">${x.b}</td></tr>`).join('');
+      $('#serBV').textContent = $('#serBytes').value;
+      const by = +$('#serBytes').value, bd = +$('#serBaud').value, ms = by * 10 / bd * 1000;
+      $('#serOut').textContent = '= ' + (ms < 1 ? ms.toFixed(2) : ms.toFixed(1)) + ' ms per frame';
+      document.querySelectorAll('.arch-btn').forEach(b => { const k = b.dataset.link ? 'link' : 'cam', on = b.dataset[k] === arch[k]; b.setAttribute('aria-pressed', on); b.style.outline = on ? '2px solid #1D9E75' : ''; b.style.fontWeight = on ? '800' : '600'; });
+    }
+    function drawArch(dt) {
+      const c = $('#archCanvas').getContext('2d'), W = 600, H = 230, eth = arch.link === 'eth';
+      const css = getComputedStyle(document.documentElement), fg = css.getPropertyValue('--fg').trim() || '#888', line = css.getPropertyValue('--line').trim() || '#888';
+      c.clearRect(0, 0, W, H); c.font = '11px sans-serif'; c.textAlign = 'center';
+      const nx = [45, 200, 355, 470], ny = 115, names = [['Operator', 'dentist'], ['Fibre router', 'internet'], ['Raspberry Pi', 'video + commands'], ['Arduino', 'real time']];
+      const seg = [{ a: 45, b: 200, w: 8, d: [], l: 'fibre' }, { a: 200, b: 355, w: eth ? 8 : 2, d: eth ? [] : [6, 6], l: eth ? 'Ethernet' : 'Wi‑Fi' }, { a: 355, b: 470, w: 3, d: [], l: 'serial' }];
+      seg.forEach(s => { c.strokeStyle = line; c.lineWidth = s.w; c.setLineDash(s.d); c.beginPath(); c.moveTo(s.a, ny); c.lineTo(s.b, ny); c.stroke(); c.setLineDash([]); c.fillStyle = fg; c.fillText(s.l, (s.a + s.b) / 2, ny - 18); });
+      c.strokeStyle = line; c.lineWidth = 2;
+      [['Stepper M1 · shoulder', 55], ['Stepper M2 · elbow', 115], ['DC motor 130 · drill', 175]].forEach(m => { c.beginPath(); c.moveTo(470, ny); c.lineTo(500, m[1] + 8); c.stroke(); c.fillStyle = fg; c.textAlign = 'left'; c.strokeRect(500, m[1] - 4, 96, 24); c.font = '10px sans-serif'; c.fillText(m[0], 504, m[1] + 12); c.font = '11px sans-serif'; });
+      c.textAlign = 'center';
+      nx.forEach((x, i) => { c.fillStyle = i === 2 ? '#1D9E75' : '#3a4a5e'; c.beginPath(); c.roundRect(x - 34, ny - 24, 68, 48, 8); c.fill(); c.fillStyle = '#fff'; c.font = 'bold 11px sans-serif'; c.fillText(names[i][0], x, ny - 3); c.font = '10px sans-serif'; c.fillText(names[i][1], x, ny + 12); });
+      c.font = '11px sans-serif';
+      const rate = 6 * dt;
+      if (Math.random() < rate) arch.pk.push({ x: 45, d: 1, y: ny - 34, l: false, a: 1, la: 215 + Math.random() * 120 });
+      if (Math.random() < rate) arch.pk.push({ x: 470, d: -1, y: ny + 34, l: false, a: 1, la: 215 + Math.random() * 120 });
+      arch.pk = arch.pk.filter(p => {
+        const inLan = p.x > 200 && p.x < 355, sp = 120 * (inLan ? (eth ? 1.6 : 0.45 + Math.random() * 0.3) : 1);
+        if (!p.l) { p.x += p.d * sp * dt; if (!eth && inLan && Math.random() < 0.9 * dt) p.l = true; } else p.a -= dt * 1.5;
+        c.globalAlpha = Math.max(0, p.a); c.fillStyle = p.l ? '#E24B4A' : (p.d > 0 ? '#e8743b' : '#1D9E75'); c.beginPath(); c.arc(p.x, p.y, 4, 0, 7); c.fill(); c.globalAlpha = 1;
+        return p.x > 40 && p.x < 475 && p.a > 0;
+      });
+    }
+    let archLast = 0;
+    function archLoop(ts) {
+      const dt = Math.min(0.05, (ts - archLast) / 1000 || 0); archLast = ts;
+      const tab = $('#tab-arm'); if (tab && !tab.classList.contains('hidden')) drawArch(dt);
+      requestAnimationFrame(archLoop);
+    }
+    function initArch() {
+      document.querySelectorAll('.arch-btn').forEach(b => b.addEventListener('click', () => { if (b.dataset.link) arch.link = b.dataset.link; else arch.cam = b.dataset.cam; arch.pk = []; renderArch(); }));
+      ['#serBaud', '#serBytes'].forEach(id => $(id).addEventListener('input', renderArch));
+      renderArch(); requestAnimationFrame(archLoop);
+    }
+
+    function switchTab(tabId) {
+      $$('[role="tab"]').forEach(btn => {
+        const active = btn.dataset.tab === tabId;
+        btn.setAttribute('aria-selected', active);
+        if (!active) {
+          btn.classList.add('text-muted');
+        } else {
+          btn.classList.remove('text-muted');
+        }
+      });
+      ['sim', 'matrix', 'research', 'arm'].forEach(id => {
+        const el = $('#tab-' + id);
+        if (id === tabId) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    $$('[role="tab"]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // MATRIX RENDERING & FILTERING
+    // =========================================================================
+    function renderMatrix(filter = 'all', highlightWifi = false) {
+      const filtered = filter === 'all' ? ROWS : ROWS.filter(r => r.cat === filter);
+      $('#matrixBody').innerHTML = filtered.map(r => `
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-2 p-2.5 rounded-xl border border-line bg-black/[0.015] dark:bg-white/[0.015] text-xs sm:text-sm items-center">
+          <div class="md:col-span-3 font-bold text-current">${r.title}</div>
+          <div class="md:col-span-4 p-2 rounded-lg bg-emerald-500/10 border-l-4 border-emerald-600 text-current">
+            ${r.fib}
+          </div>
+          <div class="md:col-span-5 p-2 rounded-lg bg-amber-500/10 border-l-4 border-amber-500 text-current ${highlightWifi ? 'highlight-pulse' : ''}">
+            ${r.wif}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    $$('.cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        $$('.cat-btn').forEach(b => {
+          b.className = 'cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold surface-card hover:bg-black/5 dark:hover:bg-white/5';
+        });
+        btn.className = 'cat-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white';
+        renderMatrix(btn.dataset.cat, false);
+      });
+    });
+
+    // =========================================================================
+    // SIMULATION CARD CREATION
+    // =========================================================================
+    function createStationModel(id, isFibre) {
+      const accentColor = isFibre ? '#0f8a64' : '#c77a0a';
+      const badgeClass = isFibre
+        ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+        : 'bg-amber-500/15 text-amber-700 dark:text-amber-300';
+
+      const card = document.createElement('div');
+      card.className = `surface-card rounded-2xl p-3.5 sm:p-4 shadow-sm border-t-4 ${isFibre ? 'border-t-emerald-600' : 'border-t-amber-500'}`;
+      card.innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base sm:text-lg font-extrabold">${isFibre ? 'Fibre (FTTH)' : 'Shared Village Wi‑Fi'}</h2>
+            <span id="${id}-safety" class="px-2 py-0.5 rounded-md text-[11px] font-bold ${badgeClass}">Ready</span>
+          </div>
+          <div class="text-right">
+            <span class="text-[11px] text-muted block leading-none">Visit Clock</span>
+            <span id="${id}-clock" class="font-mono text-base font-extrabold" style="color:${accentColor}">00:00</span>
+          </div>
+        </div>
+
+        <!-- Intraoral / Robotic Camera Viewport -->
+        <div class="relative rounded-xl overflow-hidden bg-[#121d26] border border-line aspect-[16/9]">
+          <canvas id="${id}-vid" width="400" height="225" class="w-full h-full block"></canvas>
+          <span id="${id}-tag" class="absolute left-2.5 top-2.5 bg-black/70 backdrop-blur-sm text-white font-mono text-[11px] px-2 py-0.5 rounded-md">HD · 30 fps</span>
+          <span id="${id}-force" class="hidden absolute right-2.5 top-2.5 bg-black/70 backdrop-blur-sm text-emerald-300 font-mono text-[11px] px-2 py-0.5 rounded-md">Tip Force: 0.42 N</span>
+          <div id="${id}-ov" class="hidden absolute inset-0 bg-slate-950/75 backdrop-blur-[2px] flex-col items-center justify-center text-white p-3 text-center">
+            <span id="${id}-ov-title" class="font-bold text-sm sm:text-base text-amber-300">Buffering stream…</span>
+            <span id="${id}-ov-sub" class="text-xs text-slate-300 mt-0.5">Packet loss spike — waiting for retransmission</span>
+          </div>
+        </div>
+
+        <!-- Prototype arm (from dental_arm.sc) -->
+        <div id="${id}-armwrap" class="hidden mt-2.5 rounded-xl border border-line p-2">
+          <div class="flex justify-between items-center gap-2 text-[11px] text-muted mb-1">
+            <span>Prototype arm, side view · L1 = L2 = 100 mm, H = 85 mm</span>
+            <span id="${id}-armerr" class="font-mono font-bold whitespace-nowrap">tip error –</span>
+          </div>
+          <canvas id="${id}-arm" width="600" height="230" class="w-full h-auto block rounded-lg"></canvas>
+          <div id="${id}-armtxt" class="text-[11px] text-muted mt-1 font-mono"></div>
+        </div>
+
+        <!-- Packet Pipeline Visualization -->
+        <div class="mt-2.5 bg-black/[0.02] dark:bg-white/[0.02] rounded-xl p-2 border border-line">
+          <canvas id="${id}-pipe" width="600" height="92" class="w-full h-auto block"></canvas>
+        </div>
+
+        <!-- Telemetry Metrics Grid -->
+        <div class="grid grid-cols-3 gap-1.5 sm:gap-2 mt-2.5">
+          <div class="p-2 rounded-xl border border-line">
+            <div id="${id}-lat" class="font-mono text-sm sm:text-base font-extrabold">–</div>
+            <div class="text-[11px] text-muted">Latency (RTT)</div>
+          </div>
+          <div class="p-2 rounded-xl border border-line">
+            <div id="${id}-jit" class="font-mono text-sm sm:text-base font-extrabold">–</div>
+            <div class="text-[11px] text-muted">Jitter</div>
+          </div>
+          <div class="p-2 rounded-xl border border-line">
+            <div id="${id}-up" class="font-mono text-sm sm:text-base font-extrabold">–</div>
+            <div class="text-[11px] text-muted">Upload Speed</div>
+          </div>
+          <div class="p-2 rounded-xl border border-line">
+            <div id="${id}-drop" class="font-mono text-sm sm:text-base font-extrabold">–</div>
+            <div class="text-[11px] text-muted">Dropped Frames</div>
+          </div>
+          <div class="p-2 rounded-xl border border-line">
+            <div id="${id}-vq" class="font-mono text-xs sm:text-sm font-extrabold truncate">–</div>
+            <div class="text-[11px] text-muted">Video Feed</div>
+          </div>
+          <div class="p-2 rounded-xl border border-line">
+            <div id="${id}-gd" class="font-mono text-sm sm:text-base font-extrabold">–</div>
+            <div id="${id}-gd-lbl" class="text-[11px] text-muted">Guidance Delay</div>
+          </div>
+        </div>
+
+        <!-- Step-by-Step Clinical & Cloud Workflow -->
+        <ol class="mt-3 space-y-2">
+          ${STEPS.map((st, idx) => `
+            <li id="${id}-s${idx}" class="text-xs">
+              <div class="flex justify-between items-center mb-1">
+                <span class="font-medium truncate pr-2">${idx + 1}. ${st.label}</span>
+                <em class="not-italic font-mono text-[11px] text-muted whitespace-nowrap">Waiting</em>
+              </div>
+              <div class="h-1.5 w-full rounded-full bg-black/10 dark:bg-white/10 overflow-hidden">
+                <div class="h-full w-0 transition-all duration-75 rounded-full" style="background-color:${accentColor}"></div>
+              </div>
+            </li>
+          `).join('')}
+        </ol>
+
+        <!-- Card Footer Summary -->
+        <div id="${id}-sum" class="mt-3 pt-2 border-t border-line text-xs sm:text-sm font-bold min-h-[26px]" style="color:${accentColor}"></div>
+      `;
+
+      $('#simGrid').appendChild(card);
+
+      return {
+        id,
+        fib: isFibre,
+        prog: STEPS.map(() => 0),
+        cur: 0,
+        done: false,
+        doneAt: 0,
+        outageUntil: 0,
+        nextOutage: 2.8,
+        packets: [],
+        vidTimer: 0,
+        metTimer: 0,
+        safetyTrips: 0,
+        offscreen: document.createElement('canvas'),
+        vc: $('#' + id + '-vid').getContext('2d'),
+        pc: $('#' + id + '-pipe').getContext('2d'),
+        ac: $('#' + id + '-arm').getContext('2d'),
+        act: { x: 150, z: 38 }, ghost: { x: 150, z: 38 }, cmd: null, err: 0, latMs: 8, isSpike: false
+      };
+    }
+
+    // =========================================================================
+    // CANVAS RENDERING: INTRAORAL CAMERA & ROBOTIC TIP
+    // =========================================================================
+    function renderIntraoralScene(ctx, w, h, t, isRobotic, isUnsafe) {
+      // Dark oral cavity background
+      ctx.fillStyle = '#121d26';
+      ctx.fillRect(0, 0, w, h);
+
+      // Gingiva (gum tissue) arch
+      ctx.fillStyle = '#c4586b';
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h * 1.03, w * 0.54, h * 0.43, 0, Math.PI, 0);
+      ctx.fill();
+
+      // Gumline highlight
+      ctx.strokeStyle = '#df7a8c';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(w / 2, h * 1.01, w * 0.51, h * 0.39, 0, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.stroke();
+
+      // Teeth row
+      for (let i = 0; i < 8; i++) {
+        const x = w * 0.09 + i * w * 0.103;
+        const y = h * 0.33 + Math.abs(i - 3.5) * 3.2;
+        ctx.fillStyle = '#f3efe6';
+        ctx.beginPath();
+        ctx.roundRect(x, y, w * 0.086, h * 0.31, 6);
+        ctx.fill();
+
+        // Plaque / tartar markers on teeth 2 and 5
+        if (i === 2 || i === 5) {
+          ctx.fillStyle = '#c9a227';
+          ctx.beginPath();
+          ctx.arc(x + w * 0.043, y + h * 0.27, w * 0.017, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      // Target Reticle / Robotic Ultrasonic Scaler Tip
+      const cx = w / 2 + Math.sin(t * 1.35) * w * 0.28;
+      const cy = h * 0.54 + Math.cos(t * 1.1) * h * 0.04;
+
+      if (isRobotic) {
+        // Draw robotic arm shaft coming from top-right
+        ctx.strokeStyle = isUnsafe ? '#f06a6a' : '#94a3b8';
+        ctx.lineWidth = Math.max(3, w * 0.014);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(w * 0.88, h * 0.05);
+        ctx.lineTo(cx + w * 0.04, cy - h * 0.12);
+        ctx.stroke();
+
+        // Fine ultrasonic scaler tip
+        ctx.strokeStyle = isUnsafe ? '#ef4444' : '#38bdf8';
+        ctx.lineWidth = Math.max(1.5, w * 0.006);
+        ctx.beginPath();
+        ctx.moveTo(cx + w * 0.04, cy - h * 0.12);
+        ctx.lineTo(cx, cy);
+        ctx.stroke();
+      }
+
+      // Crosshair reticle
+      ctx.strokeStyle = isUnsafe ? '#f06a6a' : '#5ee0b0';
+      ctx.lineWidth = 2;
+      const r = h * 0.16;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.moveTo(cx - r * 1.35, cy);
+      ctx.lineTo(cx + r * 1.35, cy);
+      ctx.moveTo(cx, cy - r * 1.35);
+      ctx.lineTo(cx, cy + r * 1.35);
+      ctx.stroke();
+
+      // Label overlay
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `bold ${Math.max(10, Math.round(h * 0.068))}px Inter, sans-serif`;
+      const label = isRobotic
+        ? (isUnsafe ? '⚠ HAPTIC CUTOFF (>50ms)' : 'ULTRASONIC SCALER LOCK')
+        : 'GUM INFLAMMATION FLAG';
+      ctx.fillText(label, w * 0.06, h * 0.19);
+    }
+
+    function drawVideoFrame(s, t) {
+      const scale = s.fib ? 1.0 : 0.34;
+      const w = 400;
+      const h = 225;
+      const off = s.offscreen;
+      off.width = Math.round(w * scale);
+      off.height = Math.round(h * scale);
+
+      const isUnsafe = !s.fib && simMode === 'robotic';
+      renderIntraoralScene(off.getContext('2d'), off.width, off.height, t, simMode === 'robotic', isUnsafe);
+
+      s.vc.imageSmoothingEnabled = s.fib;
+      s.vc.drawImage(off, 0, 0, w, h);
+    }
+
+    // =========================================================================
+    // TELEMETRY METRICS UPDATE
+    // =========================================================================
+    function updateMetrics(s) {
+      const f = s.fib;
+      const k = numStations;
+      const rand = () => Math.random();
+      const isSpike = !f && s.outageUntil > elapsed;
+
+      let lat, jit, up, drop, vq, gd;
+
+      if (f) {
+        lat = 6 + rand() * 3;
+        jit = 0.4 + rand() * 0.6;
+        up = 300;
+        drop = 0;
+        vq = '1080p 30fps';
+        gd = 6 + rand() * 3;
+      } else {
+        lat = isSpike ? (850 + rand() * 650) : (32 + k * 24 + rand() * k * 28);
+        jit = 12 + k * 9 + rand() * 18;
+        up = Math.max(4, Math.round(40 / k));
+        drop = isSpike ? 100 : Math.min(65, Math.round(4 + k * 5 + rand() * 6));
+        const fps = Math.max(4, Math.round(14 - 2.4 * k));
+        vq = `480p ${fps}fps`;
+        gd = isSpike ? 'LOST' : Math.round(lat * 1.15);
+      }
+
+      s.latMs = lat; s.isSpike = isSpike;
+      const id = s.id;
+      $('#' + id + '-lat').textContent = Math.round(lat) + ' ms';
+      $('#' + id + '-jit').textContent = Math.round(jit) + ' ms';
+      $('#' + id + '-up').textContent = up + ' Mbps';
+      $('#' + id + '-drop').textContent = drop + '%';
+      $('#' + id + '-vq').textContent = vq;
+      $('#' + id + '-gd').textContent = typeof gd === 'number' ? gd + ' ms' : gd;
+      $('#' + id + '-gd-lbl').textContent = simMode === 'robotic' ? 'Haptic Loop Delay' : 'Guidance Delay';
+      $('#' + id + '-tag').textContent = f ? 'HD · 30 fps · Live' : `Low-Res · ${vq.split(' ')[1]}`;
+
+      // Safety Badge & Robotic Force Indicator
+      const badge = $('#' + id + '-safety');
+      const forceTag = $('#' + id + '-force');
+
+      if (simMode === 'robotic') {
+        forceTag.classList.remove('hidden');
+        if (f) {
+          forceTag.textContent = `Tip Force: ${(0.40 + rand() * 0.05).toFixed(2)} N (Safe)`;
+          forceTag.className = 'absolute right-2.5 top-2.5 bg-black/75 text-emerald-300 font-mono text-[11px] px-2 py-0.5 rounded-md';
+          badge.textContent = 'Haptic Safe (<30ms)';
+          badge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        } else {
+          s.safetyTrips++;
+          forceTag.textContent = '⚠ ARM PAUSED (>50ms)';
+          forceTag.className = 'absolute right-2.5 top-2.5 bg-red-600 text-white font-mono text-[11px] px-2 py-0.5 rounded-md alert-blink';
+          badge.textContent = 'Cutoff (>50ms Limit)';
+          badge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-500/20 text-red-700 dark:text-red-300';
+        }
+      } else {
+        forceTag.classList.add('hidden');
+        if (f) {
+          badge.textContent = 'Optimal (<150ms)';
+          badge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+        } else if (lat > 200 || isSpike) {
+          badge.textContent = 'Lagging (>200ms)';
+          badge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-red-500/20 text-red-700 dark:text-red-300';
+        } else {
+          badge.textContent = 'Degraded';
+          badge.className = 'px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300';
+        }
+      }
+    }
+
+    // =========================================================================
+    // PACKET PIPELINE CANVAS
+    // =========================================================================
+    function renderPacketPipe(s, dt) {
+      const ctx = s.pc;
+      const W_ = 600;
+      const H = 92;
+      const style = getComputedStyle(document.documentElement);
+      const fg = style.getPropertyValue('--fg').trim() || '#888';
+      const lineCol = style.getPropertyValue('--line').trim() || '#ccc';
+
+      ctx.clearRect(0, 0, W_, H);
+
+      const lanes = numStations;
+      const getLaneY = (i) => lanes === 1 ? H / 2 : 20 + i * (H - 36) / (lanes - 1);
+
+      // Draw network lanes
+      ctx.strokeStyle = lineCol;
+      ctx.lineWidth = s.fib ? 8 : 2;
+      ctx.setLineDash(s.fib ? [] : [6, 6]);
+      for (let i = 0; i < lanes; i++) {
+        ctx.beginPath();
+        ctx.moveTo(42, getLaneY(i));
+        ctx.lineTo(532, getLaneY(i));
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Draw station nodes (left)
+      ctx.fillStyle = fg;
+      ctx.font = 'bold 10px Inter, sans-serif';
+      for (let i = 0; i < lanes; i++) {
+        const y = getLaneY(i);
+        ctx.fillStyle = s.fib ? '#0f8a64' : '#c77a0a';
+        ctx.beginPath();
+        ctx.roundRect(6, y - 8, 30, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('S' + (i + 1), 14, y + 3.5);
+      }
+
+      // Draw EU Cloud node (right)
+      ctx.fillStyle = fg;
+      ctx.font = '22px sans-serif';
+      ctx.fillText('☁', 544, H / 2 + 6);
+      ctx.font = 'bold 10px Inter, sans-serif';
+      ctx.fillText('EU Cloud', 536, H / 2 + 21);
+
+      // Link header label
+      ctx.fillStyle = fg;
+      ctx.font = '600 11px Inter, sans-serif';
+      ctx.fillText(
+        simMode === 'robotic' ? (s.fib ? `Pi wired by Ethernet to the fibre router (${lanes} arm${lanes > 1 ? 's' : ''})` : `Pi on shared Wi‑Fi (${lanes} arm${lanes > 1 ? 's' : ''} contending)`) : s.fib ? `Dedicated Fibre Trunk (${lanes} station${lanes > 1 ? 's' : ''} parallel)` : `Shared Wi‑Fi Channel (${lanes} station${lanes > 1 ? 's' : ''} contending)`,
+        185,
+        12
+      );
+
+      // Spawn & animate packets
+      const stalled = !s.fib && s.outageUntil > elapsed;
+      if (running && !s.done) {
+        const rate = (s.fib ? 5.5 : 3.2) * dt;
+        for (let i = 0; i < lanes; i++) {
+          if (Math.random() < rate) {
+            s.packets.push({
+              lane: i,
+              x: 0,
+              v: s.fib ? 1.85 : (0.55 + Math.random() * 0.45),
+              lost: false,
+              dropPoint: 0.25 + Math.random() * 0.55,
+              alpha: 1
+            });
+          }
+        }
+      }
+
+      s.packets = s.packets.filter(p => {
+        if (!p.lost) {
+          p.x += (stalled ? 0 : p.v) * dt;
+          if (!s.fib && p.x > p.dropPoint && Math.random() < 0.11 * numStations * dt * 3) {
+            p.lost = true;
+          }
+        } else {
+          p.alpha -= dt * 1.8;
+        }
+
+        const color = p.lost ? '#ef4444' : (stalled && !s.fib ? '#ef4444' : (s.fib ? '#10b981' : '#f59e0b'));
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        const py = getLaneY(p.lane) + (s.fib ? 0 : Math.sin(p.x * 22 + p.lane) * 3);
+        ctx.arc(42 + p.x * 490, py, s.fib ? 4.2 : 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        return p.x < 1 && p.alpha > 0;
+      });
+    }
+
+    // =========================================================================
+    // SIMULATION STEP & MAIN LOOP
+    // =========================================================================
+    function formatVisitClock(simSec) {
+      // Scale ~9.3s real time to ~10:00 (600s) clinical visit
+      const totalSec = Math.round(simSec * 64);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+      const secs = String(totalSec % 60).padStart(2, '0');
+      return `${mins}:${secs}`;
+    }
+
+    function getWifiSlowdown(stepIdx) {
+      const isHeavy = STEPS[stepIdx].heavy;
+      const modePenalty = simMode === 'robotic' ? 1.35 : 1.0;
+      const base = isHeavy ? (3.1 + 1.15 * (numStations - 1)) : (1.75 + 0.55 * (numStations - 1));
+      return base * modePenalty;
+    }
+
+    function updateSimulation(s, dt) {
+      if (!running) return;
+
+      // Trigger intermittent Wi-Fi dropouts
+      if (!s.fib) {
+        if (elapsed >= s.nextOutage && s.outageUntil < elapsed) {
+          s.outageUntil = elapsed + 0.65 + Math.random() * 0.9;
+          s.nextOutage = s.outageUntil + Math.max(1.1, 4.8 - numStations * 0.75) + Math.random() * 2.5;
+        }
+      }
+
+      const stalled = !s.fib && s.outageUntil > elapsed;
+
+      if (!s.done) {
+        const i = s.cur;
+        if (!stalled) {
+          const divisor = STEPS[i].dur * (s.fib ? 1 : getWifiSlowdown(i));
+          s.prog[i] += dt / divisor;
+        }
+        if (s.prog[i] >= 1) {
+          s.prog[i] = 1;
+          s.cur++;
+          if (s.cur >= STEPS.length) {
+            s.done = true;
+            s.doneAt = elapsed;
+            const summaryNote = s.fib
+              ? `Completed in ${formatVisitClock(elapsed)} · Synced live to EU Cloud & GeSY`
+              : `Completed in ${formatVisitClock(elapsed)} · Delayed by retries${simMode === 'robotic' ? ' & safety cutoffs' : ''}`;
+            $('#' + s.id + '-sum').textContent = summaryNote;
+          }
+        }
+      }
+
+      // Update step DOM bars
+      STEPS.forEach((_, idx) => {
+        const li = $('#' + s.id + '-s' + idx);
+        const bar = li.querySelector('div > div');
+        const status = li.querySelector('em');
+        bar.style.width = (s.prog[idx] * 100) + '%';
+
+        if (s.prog[idx] >= 1) {
+          status.textContent = 'Done ✓';
+          status.className = 'not-italic font-mono text-[11px] font-bold text-emerald-600 dark:text-emerald-400';
+        } else if (idx === s.cur) {
+          if (stalled) {
+            status.textContent = simMode === 'robotic' ? 'SAFETY HOLD…' : 'Stalled, retrying…';
+            status.className = 'not-italic font-mono text-[11px] font-bold text-red-600 dark:text-red-400';
+          } else {
+            status.textContent = Math.round(s.prog[idx] * 100) + '%';
+            status.className = 'not-italic font-mono text-[11px] font-bold text-current';
+          }
+        } else {
+          status.textContent = 'Waiting';
+          status.className = 'not-italic font-mono text-[11px] text-muted';
+        }
+      });
+
+      $('#' + s.id + '-clock').textContent = formatVisitClock(s.done ? s.doneAt : elapsed);
+    }
+
+    // =========================================================================
+    // PROTOTYPE ARM (dimensions from dental_arm.sc: L1 = L2 = 100 mm, shoulder H = 85 mm)
+    // Planar two-link arm in the XZ plane, elbow up, solved with inverse kinematics.
+    // =========================================================================
+    const ARM = { L: 100, H: 85, sc: 1.9, ox: 100, oy: 212 };
+    const toothPath = (t) => ({ x: 150 + 35 * Math.sin(1.35 * t), z: 30 + 8 * Math.cos(1.1 * t) });
+    function armPose(x, z) {
+      const L = ARM.L; let zs = z - ARM.H; let d = Math.hypot(x, zs);
+      if (d > 199) { x *= 199 / d; zs *= 199 / d; d = 199; }
+      d = Math.max(d, 30);
+      const a = Math.acos(d / (2 * L));
+      const t1 = Math.atan2(zs, x) + a, t2 = t1 - 2 * a;
+      const E = { x: L * Math.cos(t1), z: ARM.H + L * Math.sin(t1) };
+      return { E, T: { x: E.x + L * Math.cos(t2), z: E.z + L * Math.sin(t2) }, t1, t2, rel: -2 * a };
+    }
+    function drawArm(s, now, sh, plain) {
+      const c = s.ac, W = 600, H = 230, k = ARM.sc;
+      const X = (x) => ARM.ox + x * k, Z = (z) => ARM.oy - z * k;
+      c.clearRect(0, 0, W, H); c.fillStyle = '#121d26'; c.fillRect(0, 0, W, H);
+      c.strokeStyle = '#2b3a44'; c.lineWidth = 1; c.beginPath(); c.moveTo(0, Z(0)); c.lineTo(W, Z(0)); c.stroke();
+      c.fillStyle = '#c4586b'; c.fillRect(X(100), Z(14), X(200) - X(100), Z(0) - Z(14));
+      for (let i = 0; i < 6; i++) {
+        c.fillStyle = '#f3efe6'; c.beginPath(); c.roundRect(X(104 + i * 16), Z(34), 13 * k, 20 * k, 4); c.fill();
+        if (i === 1 || i === 4) { c.fillStyle = '#c9a227'; c.beginPath(); c.arc(X(110.5 + i * 16), Z(30), 2.5 * k, 0, 7); c.fill(); }
+      }
+      c.fillStyle = '#2e3a4a'; c.fillRect(X(-45), Z(35), 90 * k, 35 * k);
+      c.fillStyle = '#3a4a5e'; c.fillRect(X(-25), Z(97), 50 * k, 62 * k);
+      const link = (a, b, col, w) => { c.strokeStyle = col; c.lineWidth = w * k; c.lineCap = 'round'; c.beginPath(); c.moveTo(X(a.x), Z(a.z)); c.lineTo(X(b.x), Z(b.z)); c.stroke(); };
+      const hub = (p, col) => { c.fillStyle = col; c.beginPath(); c.arc(X(p.x), Z(p.z), 8 * k, 0, 7); c.fill(); };
+      if (sh) {
+        const g = armPose(sh.x, sh.z); c.setLineDash([6, 5]); c.lineCap = 'round'; c.strokeStyle = '#f06a6a'; c.lineWidth = 2.5;
+        c.beginPath(); c.moveTo(X(0), Z(ARM.H)); c.lineTo(X(g.E.x), Z(g.E.z)); c.lineTo(X(g.T.x), Z(g.T.z)); c.stroke(); c.setLineDash([]);
+      }
+      const p = armPose(s.act.x, s.act.z), S = { x: 0, z: ARM.H };
+      link(S, p.E, '#f1f4f8', 9); link(p.E, p.T, '#f1f4f8', 9);
+      hub(S, '#16a6a8'); hub(p.E, '#16a6a8');
+      c.save(); c.translate(X(p.T.x), Z(p.T.z)); c.rotate(-p.t2);
+      c.fillStyle = '#16a6a8'; c.fillRect(-12.8 * k, -11 * k, 25.6 * k, 22 * k);
+      c.fillStyle = '#38bdf8'; c.fillRect(12.8 * k, -1.5 * k, 8 * k, 3 * k); c.restore();
+      if (!plain) { c.strokeStyle = '#5ee0b0'; c.lineWidth = 2; c.beginPath(); c.arc(X(now.x), Z(now.z), 5 * k, 0, 7); c.stroke(); }
+      c.fillStyle = '#cbd5e1'; c.font = '10px sans-serif';
+      c.fillText('M1', X(-6), Z(ARM.H) - 14); c.fillText('M2', X(p.E.x) - 8, Z(p.E.z) - 16); c.fillText('130 drill', X(p.T.x) - 22, Z(p.T.z) - 26);
+      if (!plain) { c.fillText('green ring = where the tooth is now', 12, 16);
+      c.fillStyle = '#f06a6a'; c.fillText('dashed red = arm without safety cutoff', 12, 30); }
+      return p;
+    }
+    function updateArm(s, dt) {
+      const wrap = $('#' + s.id + '-armwrap'), on = simMode === 'robotic';
+      wrap.classList.toggle('hidden', !on);
+      if (!on) return;
+      const t = running ? elapsed : 0, lat = (s.latMs || 8) / 1000, now = toothPath(t);
+      if (!s.isSpike || !s.cmd) s.cmd = toothPath(Math.max(0, t - lat));
+      const kg = 1 - Math.exp(-dt / 0.015);
+      s.ghost.x += (s.cmd.x - s.ghost.x) * kg; s.ghost.z += (s.cmd.z - s.ghost.z) * kg;
+      const unsafe = running && (s.latMs > 50 || s.isSpike);
+      const goal = unsafe ? { x: 120, z: 72 } : s.cmd, ka = 1 - Math.exp(-dt / (unsafe ? 0.25 : 0.015));
+      s.act.x += (goal.x - s.act.x) * ka; s.act.z += (goal.z - s.act.z) * ka;
+      const gp = armPose(s.ghost.x, s.ghost.z).T, err = Math.hypot(now.x - gp.x, now.z - gp.z);
+      s.err = s.err * 0.92 + err * 0.08;
+      const p = drawArm(s, now, (unsafe || s.err > 1.5) ? s.ghost : null);
+      const e = $('#' + s.id + '-armerr');
+      e.textContent = 'tip error ' + s.err.toFixed(1) + ' mm';
+      e.style.color = s.err < 2 ? '#0f8a64' : s.err < 4 ? '#c77a0a' : '#d03b3b';
+      const deg = (r) => Math.round(r * 180 / Math.PI);
+      $('#' + s.id + '-armtxt').textContent = (unsafe ? 'SAFETY RETRACT: delay over 50 ms, arm lifts off the tooth' : 'Tracking the tooth within the delay limit') + ' · θ1 ' + deg(p.t1) + '° θ2 ' + deg(p.rel) + '°';
+    }
+
+    function animationLoop(ts) {
+      const dt = Math.min(0.05, (ts - lastFrameTime) / 1000 || 0);
+      lastFrameTime = ts;
+      if (running) elapsed += dt;
+
+      for (const s of [F, W]) {
+        updateSimulation(s, dt);
+        updateArm(s, dt);
+        renderPacketPipe(s, dt);
+
+        s.vidTimer += dt;
+        s.metTimer += dt;
+
+        const fps = s.fib ? 30 : Math.max(4, 14 - 2.4 * numStations);
+        const stalled = !s.fib && s.outageUntil > elapsed && running;
+
+        const overlay = $('#' + s.id + '-ov');
+        if (stalled) {
+          overlay.classList.remove('hidden');
+          overlay.classList.add('flex');
+          $('#' + s.id + '-ov-title').textContent = simMode === 'robotic'
+            ? '⚠ Robotic Arm Safety Lock Engaged'
+            : 'Buffering video stream…';
+          $('#' + s.id + '-ov-sub').textContent = simMode === 'robotic'
+            ? 'Latency spiked >50 ms hard deadline — preventing tissue trauma'
+            : 'Wi‑Fi packet loss — awaiting retransmission';
+        } else {
+          overlay.classList.add('hidden');
+          overlay.classList.remove('flex');
+        }
+
+        if (s.vidTimer >= 1 / fps && !stalled) {
+          s.vidTimer = 0;
+          drawVideoFrame(s, running ? elapsed : 0);
+        }
+        if (s.metTimer > 0.25) {
+          s.metTimer = 0;
+          updateMetrics(s);
+        }
+      }
+
+      // Check completion
+      if (running && F.done && W.done) {
+        running = false;
+        $('#goText').textContent = 'Start visit';
+        const ratio = (W.doneAt / F.doneAt).toFixed(1);
+        const banner = $('#summaryBanner');
+        banner.classList.remove('hidden');
+        $('#summaryText').textContent = `Same village visit (${numStations} station${numStations > 1 ? 's' : ''}): Fibre finished in ${formatVisitClock(F.doneAt)}, Wi‑Fi took ${formatVisitClock(W.doneAt)} (${ratio}× slower).`;
+        $('#summarySubtext').textContent = simMode === 'robotic'
+          ? 'In Remote Robotic Cleaning mode, Wi‑Fi repeatedly breached the <50 ms haptic safety deadline, forcing automated arm pauses.'
+          : 'Wi‑Fi packet loss delayed EU cloud image archiving and forced GeSY workflow retries.';
+        renderMatrix('all', true);
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    // =========================================================================
+    // CONTROLS & INITIALIZATION
+    // =========================================================================
+    function buildSimulation() {
+      $('#simGrid').innerHTML = '';
+      F = createStationModel('f', true);
+      W = createStationModel('w', false);
+      $('#summaryBanner').classList.add('hidden');
+      for (const s of [F, W]) {
+        drawVideoFrame(s, 0);
+        updateMetrics(s);
+      }
+    }
+
+    function resetSimulation() {
+      running = false;
+      elapsed = 0;
+      $('#goText').textContent = 'Start visit';
+      buildSimulation();
+    }
+
+    function renderStationSelector() {
+      $('#stationBtns').innerHTML = [1, 2, 3, 4].map(n => `
+        <button type="button" data-n="${n}" class="px-2.5 py-1 rounded-lg text-xs font-bold transition ${n === numStations ? 'bg-emerald-600 text-white shadow-sm' : 'text-muted hover:text-current'}">
+          ${n}
+        </button>
+      `).join('');
+
+      $$('#stationBtns button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          numStations = Number(btn.dataset.n);
+          renderStationSelector();
+          resetSimulation();
+        });
+      });
+    }
+
+    // Mode Toggle Listeners
+    $$('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        simMode = btn.dataset.mode;
+        $$('.mode-btn').forEach(b => {
+          b.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-muted hover:text-current transition';
+        });
+        btn.className = 'mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 shadow-sm';
+
+        const badge = $('#globalModeBadge');
+        const infoBox = $('#modeInfoBox');
+
+        if (simMode === 'robotic') {
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Remote Robotic Mode (&lt;50ms)`;
+          infoBox.innerHTML = `
+            <div>
+              <strong class="font-semibold text-amber-700 dark:text-amber-400">Remote Robotic Teeth Cleaning (Hard Deadline Mode):</strong>
+              <span class="text-muted">Live ultrasonic scaler with force feedback. Latency &gt;50 ms triggers automatic safety cutoffs to protect gums/enamel.</span>
+            </div>
+            <span class="font-mono text-xs px-2 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 whitespace-nowrap self-start sm:self-center">Hard Limit: &lt;50ms haptic</span>
+          `;
+        } else {
+          badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Diagnostic Screening Mode`;
+          infoBox.innerHTML = `
+            <div>
+              <strong class="font-semibold">Diagnostic Screening (Current Cyprus Pitch):</strong>
+              <span class="text-muted">Operator captures intraoral camera video + blood pressure (~10 min visit) and syncs to EU cloud &amp; GeSY.</span>
+            </div>
+            <span class="font-mono text-xs px-2 py-0.5 rounded bg-black/5 dark:bg-white/5 whitespace-nowrap self-start sm:self-center">Target: &lt;150ms visual</span>
+          `;
+        }
+        resetSimulation();
+      });
+    });
+
+    $('#goBtn').addEventListener('click', () => {
+      if (running) return;
+      if (F.done || W.done) resetSimulation();
+      running = true;
+      $('#goText').textContent = 'Running…';
+    });
+
+    $('#resetBtn').addEventListener('click', resetSimulation);
+
+    // Boot
+    renderStationSelector();
+    renderMatrix('all', false);
+    buildSimulation();
+    initArmTab();
+    initArch();
+    requestAnimationFrame(animationLoop);
+  </script>
+</body>
+</html>
